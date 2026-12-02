@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import shutil
+import sys
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -583,6 +584,15 @@ def test_environment_creation_falls_back_to_stdlib_venv(monkeypatch, tmp_path: P
     assert commands[1][1:4] == ["-m", "pip", "install"]
     assert installed_requirements == ["nomad-scifm==1.2.3\n"]
     assert not (environment.cache_dir / ".nomad-requirements.txt").exists()
+
+
+def test_run_sends_child_stdout_to_stderr(capfd, tmp_path: Path):
+    # An installer's log on stdout would corrupt an MCP stdio transport.
+    model_env._run([sys.executable, "-c", "print('install log')"], cwd=tmp_path)
+
+    captured = capfd.readouterr()
+    assert captured.out == ""
+    assert "install log" in captured.err
 
 
 def test_environment_build_failure_names_target_and_export_hint(

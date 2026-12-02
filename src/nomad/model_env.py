@@ -526,7 +526,12 @@ def _nomad_checkout_material(source_root: Path) -> bytes:
 
 def _run(command: list[str], *, cwd: Path) -> None:
     try:
-        subprocess.run(command, cwd=cwd, check=True)
+        # Send the child's stdout to our stderr (fd 2). Installers such as pip
+        # print their logs to stdout, which would corrupt an MCP server whose
+        # stdout carries the stdio protocol. The raw fd is used rather than
+        # sys.stderr because sys.stderr may be replaced by an object with no
+        # file descriptor, which subprocess cannot redirect to.
+        subprocess.run(command, cwd=cwd, check=True, stdout=2)
     except subprocess.CalledProcessError as exc:
         raise RuntimeError(
             f"{Path(command[0]).name} exited with status {exc.returncode}"
