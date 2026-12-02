@@ -60,7 +60,9 @@ class ModelWorker(JSONRPCServer):
             max_concurency=max(1, int(params["batch_size"])),
         )
         return [
-            tool.output_schema.model_validate(output).model_dump(mode="json")
+            tool.output_schema.model_validate(output).model_dump(
+                mode="json", by_alias=True
+            )
             for output in outputs
         ]
 

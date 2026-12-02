@@ -535,7 +535,7 @@ class TorchModelToolManager:
     ) -> BaseModel | dict[str, Any]:
         if isinstance(args_schema, dict):
             if isinstance(input, BaseModel):
-                payload = input.model_dump(mode="json")
+                payload = input.model_dump(mode="json", by_alias=True)
             elif isinstance(input, dict):
                 payload = dict(input)
             elif input is None:
@@ -1191,7 +1191,7 @@ class TorchModelToolManager:
         inputs = [request.input for request in requests]
         if isinstance(tool, ModelProcess):
             serialized_inputs = [
-                item.model_dump(mode="json")
+                item.model_dump(mode="json", by_alias=True)
                 if isinstance(item, BaseModel)
                 else dict(item)
                 for item in inputs
