@@ -525,8 +525,6 @@ class TorchModelToolManager:
             else:
                 raise TypeError("Isolated model input must be an object")
             payload.update(kwargs)
-            if not payload:
-                raise ValueError("No input provided for tool execution")
             return payload
         if input is not None:
             if isinstance(input, args_schema):
