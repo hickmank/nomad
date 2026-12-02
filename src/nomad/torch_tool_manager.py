@@ -13,6 +13,10 @@ from typing import Any, TypeVar
 import torch
 from fastmcp import FastMCP
 from fastmcp.tools import FunctionTool as FastMCPTool
+from jsonschema import Draft202012Validator
+from jsonschema.exceptions import best_match
+from jsonschema.protocols import Validator
+from jsonschema.validators import validator_for
 from pydantic import BaseModel
 
 from . import metrics as nomad_metrics
@@ -74,6 +78,9 @@ class ToolState:
     output_schema: type[BaseModel] | dict[str, Any]
     description: str
     remote: RemoteModel | None = None
+    # Compiled from ``args_schema`` for remote tools, whose inputs are plain
+    # dicts that would otherwise go unchecked until the worker sees them.
+    args_validator: Validator | None = None
     queue: deque[ToolRequest] = field(default_factory=deque)
     enqueued: bool = False
     batch_size: int = 1
@@ -371,6 +378,13 @@ class TorchModelToolManager:
         if name in self._tools:
             raise ValueError(f"Tool '{name}' is already registered")
 
+        # Build the validator once per tool rather than per request. Pydantic
+        # emits draft 2020-12 schemas, which is also the fallback when a schema
+        # does not declare ``$schema``. Checking the schema here makes a broken
+        # one fail at registration instead of on every call.
+        validator_cls = validator_for(remote.args_schema, default=Draft202012Validator)
+        validator_cls.check_schema(remote.args_schema)
+
         self._tools[name] = ToolState(
             name=name,
             registered_name=name,
@@ -381,6 +395,7 @@ class TorchModelToolManager:
             output_schema=remote.output_schema,
             description=remote.description,
             remote=remote,
+            args_validator=validator_cls(remote.args_schema),
             batch_size=max(1, remote.batch_size),
         )
         self._inflight_by_tool[name] = 0
@@ -411,7 +426,9 @@ class TorchModelToolManager:
             raise KeyError(f"Unknown tool '{name}'")
 
         tool_state = self._tools[name]
-        request_input = self._normalize_input(tool_state.args_schema, input, **kwargs)
+        request_input = self._normalize_input(
+            tool_state.args_schema, tool_state.args_validator, input, **kwargs
+        )
 
         loop = asyncio.get_running_loop()
         self._ensure_started(loop)
@@ -512,6 +529,7 @@ class TorchModelToolManager:
     def _normalize_input(
         self,
         args_schema: type[BaseModel] | dict[str, Any],
+        args_validator: Validator | None,
         input: BaseModel | dict[str, Any] | None,
         **kwargs: Any,
     ) -> BaseModel | dict[str, Any]:
@@ -525,6 +543,15 @@ class TorchModelToolManager:
             else:
                 raise TypeError("Isolated model input must be an object")
             payload.update(kwargs)
+            # Validate before queueing: the worker validates a whole batch at
+            # once, so a single invalid request reaching it would fail every
+            # request batched alongside it.
+            if args_validator is not None:
+                error = best_match(args_validator.iter_errors(payload))
+                if error is not None:
+                    raise ValueError(
+                        f"Invalid tool input at {error.json_path}: {error.message}"
+                    ) from error
             return payload
         if input is not None:
             if isinstance(input, args_schema):

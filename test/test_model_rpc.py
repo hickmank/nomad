@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 import torch
 from fastmcp import FastMCP
+from jsonschema.exceptions import SchemaError
 from pydantic import BaseModel, ValidationError
 
 from nomad.config import ToolManagerConfig
@@ -324,6 +325,85 @@ async def test_slot_reuses_worker_for_same_environment_and_replaces_for_new_one(
     assert created[-1].closed
     assert slot.worker is None
     await manager.aclose()
+
+
+def _validation_remote(name: str, args_schema: dict) -> RemoteModel:
+    return RemoteModel(
+        environment=ModelEnvironment(("validation",)),
+        model_class="fixture.Tool",
+        source=name,
+        name=name,
+        description=name,
+        batch_size=1,
+        args_schema=args_schema,
+        output_schema={"type": "object"},
+    )
+
+
+@pytest.mark.asyncio
+async def test_remote_tool_input_is_validated_before_queueing(monkeypatch):
+    batches = []
+
+    class FakeProcess:
+        def __init__(self, environment, *, timeout_seconds):
+            self.alive = True
+            self.pid = 1
+
+        def load(self, remote, device):
+            return {}
+
+        def run_batch(self, remote, device, inputs, *, batch_size):
+            batches.append(list(inputs))
+            return [{} for _ in inputs]
+
+        def request(self, method, params=None):
+            return None
+
+        def close(self):
+            self.alive = False
+
+    monkeypatch.setattr("nomad.torch_tool_manager.ModelProcess", FakeProcess)
+    manager = TorchModelToolManager(device_provider=lambda: [torch.device("cpu")])
+    manager.register_remote_tool(
+        _validation_remote(
+            "required",
+            {
+                "type": "object",
+                "properties": {"value": {"type": "integer"}},
+                "required": ["value"],
+            },
+        )
+    )
+    manager.register_remote_tool(
+        _validation_remote(
+            "optional",
+            {"type": "object", "properties": {"value": {"type": "integer"}}},
+        )
+    )
+
+    try:
+        with pytest.raises(ValueError, match=r"\$\.value.*not of type 'integer'"):
+            await manager.call_tool("required", {"value": "one"})
+        with pytest.raises(ValueError, match="'value' is a required property"):
+            await manager.call_tool("required")
+        # Rejected requests never reach the worker, so they cannot fail a batch.
+        assert batches == []
+
+        # An empty payload is valid when the schema requires nothing.
+        assert await manager.call_tool("optional") == {}
+        assert batches == [[{}]]
+    finally:
+        await manager.aclose()
+
+
+def test_register_remote_tool_rejects_invalid_schema():
+    manager = TorchModelToolManager(device_provider=lambda: [torch.device("cpu")])
+
+    with pytest.raises(SchemaError):
+        manager.register_remote_tool(
+            _validation_remote("broken", {"type": "not-a-type"})
+        )
+    assert "broken" not in manager._tools
 
 
 def test_device_memory_includes_host_and_model_worker(monkeypatch):
