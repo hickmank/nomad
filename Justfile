@@ -50,13 +50,22 @@ act workflow="" image="catthehacker/ubuntu:act-latest":
     command act "$@"
 
 [arg("live", long="live", value="true")]
-docs live="false":
-    uv sync --directory ./container/demo
-    if [ "{{ live }}" = "true" ]; then \
-        make -C docs livehtml; \
-    else \
-        make -C docs; \
+[arg("versioned", long="versioned", value="true")]
+[arg("format", long="format")]
+[positional-arguments]
+docs live="false" versioned="false" format="html":
+    #!/usr/bin/env bash
+    set -eu
+    case "$3/$1/$2" in
+        html/false/false) target=html ;;
+        html/true/false) target=livehtml ;;
+        html/false/true) target=versioned ;;
+        html/true/true) target=liveversioned ;;
+        pdf/false/false) target=latexpdf ;;
+        pdf/*) echo "--live and --versioned require HTML output" >&2; exit 2 ;;
+        *) echo "Expected --format html or --format pdf" >&2; exit 2 ;;
+    esac
+    if [[ "$target" == html || "$target" == livehtml ]]; then
+        uv sync --directory ./container/demo
     fi
-
-docs-pdf:
-    make -C docs latexpdf
+    exec make -C docs "$target"

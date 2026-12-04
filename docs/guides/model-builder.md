@@ -1,3 +1,12 @@
+---
+card:
+  title: Model Builder
+  image: /_static/start-here/model-builder.svg
+  alt: A model packaged as a cube, connecting inputs to outputs.
+  subtitle: Serve your own model
+  description: Wrap your model in a {py:class}`~nomad.fm_base_tool.TorchModuleTool` and serve it with Nomad.
+---
+
 # Hosting a SciFM with Nomad
 
 This guide walks through the shortest credible path from a scientific model to
@@ -255,6 +264,20 @@ class MyModelTool(
 > [considerably more complex](https://pydantic.dev/docs/validation/latest/concepts/models/#defining-a-custom-__init__)
 > than loading the model in
 > {py:meth}`TorchModuleTool.from_pretrained <nomad.fm_base_tool.TorchModuleTool.from_pretrained>`.
+
+### Example model adapters
+
+The {repo_file}`demo server <container/demo>` shows how two
+{py:class}`~nomad.fm_base_tool.TorchModuleTool` adapters handle different input
+formats and batch predictions. Both are configured in
+{repo_file}`nomad.yml <container/demo/nomad.yml>`.
+
+- {repo_file}`diffunet2.py <container/demo/src/nomad_demo/diffunet2.py>`
+  serves [JANUS](https://huggingface.co/90879c/Janus-first2last), a PDE
+  surrogate for the [HEAT PLI dataset](https://arxiv.org/abs/2604.18828).
+- {repo_file}`mist.py <container/demo/src/nomad_demo/mist.py>` serves
+  [MIST](https://huggingface.co/mist-models), a foundation model for
+  [predicting molecular properties](https://arxiv.org/abs/2510.18900).
 
 ## Choosing `fmod_models` vs `tools`
 

@@ -1,3 +1,14 @@
+---
+card:
+  title: Getting Started
+  image: /../assets/icon.png
+  alt: Nomad logo.
+  subtitle: Make your first tool call
+  description: >-
+    Give agents access to models on a Nomad MCP server, or call those models
+    from your own Python script.
+---
+
 # Getting Started
 
 This guide gets you to a working connection in three common cases:

@@ -1454,6 +1454,7 @@ dev = [
 docs = [
     { name = "furo", specifier = ">=2024.8.6" },
     { name = "jupyterlab", specifier = ">=4.4.8" },
+    { name = "livereload", specifier = ">=2.7.1" },
     { name = "matplotlib", specifier = ">=3.8.0" },
     { name = "myst-nb", specifier = ">=1.2.0" },
     { name = "myst-parser", specifier = ">=4.0.1" },
@@ -1465,6 +1466,7 @@ docs = [
     { name = "sphinx-copybutton", specifier = ">=0.5.2" },
     { name = "sphinx-design", specifier = ">=0.6.1" },
     { name = "sphinx-llm", specifier = ">=0.4.1" },
+    { name = "sphinx-polyversion", specifier = ">=3.0.0,<4" },
 ]
 lint = [
     { name = "nbstripout", specifier = ">=0.8.1" },

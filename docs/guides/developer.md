@@ -1,15 +1,31 @@
+---
+card:
+  title: Developer Documentation
+  image: /_static/start-here/developer.svg
+  alt: A code editor with a version-control branch.
+  subtitle: Contribute to Nomad
+  description: Test your changes and build the docs before submitting a pull request.
+---
+
 # Developer Documentation
 
 ## Frequent Commands
 
-| Task              | Command                       |
-|:------------------|:----------------------------- |
-| Run Tests         | `uv run just test` |
-| Lint              | `uv run just lint` |
-| Docs (Build)      | `uv run just docs` |
-| Docs (PDF)        | `uv run --no-dev --group docs just docs-pdf` |
-| Docs (Auto-build) | `uv run just docs --live`       |
-| Docs (Notebook)   | `uv run --group docs jupyter lab path/to/notebook.ipynb` |
+| Task | Command |
+| --- | --- |
+| Run tests | `just test` |
+| Lint | `just lint` |
+| Build HTML docs | `just docs` |
+| Build the PDF | `just docs --format pdf` |
+| Preview docs as you edit | `just docs --live` |
+| Build all versions | `just docs --versioned` |
+| Preview all versions | `just docs --live --versioned` |
+| Open a notebook | `uv run --group docs jupyter lab path/to/notebook.ipynb` |
+
+```{tip}
+If [just](https://just.systems) is not installed, prefix its commands with
+`uv run`. For example, use `uv run just docs` to build the HTML docs.
+```
 
 ## Embed terminal recordings
 

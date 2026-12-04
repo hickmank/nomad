@@ -1,10 +1,15 @@
 # Deployments
 
+```{page-cards}
+:toctree:
+
+guide
+offline-images
+```
+
 ```{toctree}
 :maxdepth: 1
 
 deployment-spec
-guide
-offline-images
 agent-skills
 ```

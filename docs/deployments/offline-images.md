@@ -1,3 +1,14 @@
+---
+card:
+  title: Offline Container Images
+  image: /_static/start-here/offline-images.svg
+  alt: A bundled container image ready to run on a server without network access.
+  subtitle: Build once, run offline
+  description: >-
+    Bundle models and their Python environments into a portable container
+    image that runs without downloading dependencies.
+---
+
 # Offline Container Images
 
 This page shows how to package a server whose models use `env` requirements

@@ -1,5 +1,7 @@
 import importlib
+import json
 import os
+import subprocess
 import sys
 from importlib import metadata as importlib_metadata
 from pathlib import Path
@@ -33,10 +35,18 @@ def _resolve_source_repository() -> str:
 
 
 source_repository = _resolve_source_repository().rstrip("/")
-source_branch = "main"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+try:
+    source_branch = subprocess.check_output(
+        ["git", "rev-parse", "--verify", "HEAD"],
+        cwd=PROJECT_ROOT,
+        text=True,
+        stderr=subprocess.DEVNULL,
+    ).strip()
+except (FileNotFoundError, subprocess.CalledProcessError):
+    source_branch = "main"
 source_directory = "docs"
 docs_source_prefix = f"{source_branch}/{source_directory}"
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DOCS_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(DOCS_ROOT))
 agent_skills_docs = importlib.import_module("agent_skills_docs")
@@ -45,6 +55,7 @@ load_dotenv(PROJECT_ROOT / ".env", override=False)
 extensions = [
     "asciinema_player",
     "myst_nb",
+    "page_cards",
     "sphinx_click.ext",
     "sphinx_design",
     "sphinx.ext.autodoc",
@@ -56,6 +67,7 @@ extensions = [
 
 exclude_patterns = [
     "_build",
+    "_versioned",
     "Thumbs.db",
     ".DS_Store",
     "**/.venv/**",
@@ -132,13 +144,11 @@ nitpick_ignore_regex = [
 ]
 
 # External link aliases used throughout docs pages.
-repo_blob_base = f"{source_repository}/blob/{source_branch}/"
-
 extlinks = {
     "mcp": ("https://modelcontextprotocol.io/%s", "MCP %s"),
     "uv": ("https://docs.astral.sh/uv/%s", "uv %s"),
     "ursa": ("https://github.com/lanl/ursa/blob/main/%s", "ursa/%s"),
-    "repo_file": (f"{repo_blob_base}%s", "%s"),
+    "repo_file": (f"{source_repository}/blob/{source_branch}/%s", "%s"),
 }
 
 # -- Options for HTML output -------------------------------------------------
@@ -286,3 +296,9 @@ def setup(app):
     # Treat `jsonc` fences as JSON5 so comments are highlighted without warnings.
     lexers["jsonc"] = get_lexer_by_name("json5")
     app.connect("build-finished", _check_generated_docs_for_secrets)
+
+
+if preview_data := os.environ.get("NOMAD_DOCS_PREVIEW"):
+    from nomad_versioning import configure
+
+    configure(globals(), json.loads(preview_data))

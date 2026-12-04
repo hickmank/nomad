@@ -1,0 +1,36 @@
+{% macro version_link(version, label, note='') -%}
+  <li{% if version == 'main' %} class="nomad-version-branches"{% endif %}>
+    <a href="{{ pathto('../' ~ version ~ '/index.html', 1) }}" data-version="{{ version }}"
+       {% if version == nomad_versions.current %}aria-current="true"{% endif %}>
+      <span>{{ label|e }}</span>{% if note %}<small>{{ note }}</small>{% endif %}
+    </a>
+  </li>
+{%- endmacro %}
+
+<nav class="nomad-doc-versions" aria-label="Documentation versions" data-page="{{ pagename }}.html">
+  <details>
+    <summary>
+      <span>Version</span>
+      <strong>
+        {%- if nomad_versions.current == nomad_versions.checkout_version -%}
+          {{ nomad_versions.checkout|e }}{% if nomad_versions.current == 'local' %} (local){% endif %}
+        {%- else -%}
+          {{ nomad_versions.current }}
+        {%- endif -%}
+      </strong>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#svg-arrow-right"></use></svg>
+    </summary>
+    <ul>
+      {% for release in nomad_versions.releases %}
+        {{ version_link(release, release, 'Latest' if release == nomad_versions.latest else '') }}
+      {% endfor %}
+      {{ version_link('main', 'main', 'Development') }}
+      {% if nomad_versions.checkout %}
+        {{ version_link(nomad_versions.checkout_version, nomad_versions.checkout,
+                        'Local checkout' if nomad_versions.checkout_version == 'local' else 'Pull request') }}
+      {% endif %}
+    </ul>
+  </details>
+</nav>
+<script defer src="{{ pathto('../version-pages.js', 1) }}"></script>
+<script defer src="{{ pathto('_static/versions.js', 1) }}"></script>

@@ -1,3 +1,5 @@
+import json
+import os
 from pathlib import Path
 from textwrap import wrap
 
@@ -78,8 +80,17 @@ def write_generated_agent_skills_docs(
     project_root: Path,
     docs_root: Path,
     source_repository: str,
-    source_branch: str,
+    source_branch: str = "main",
 ) -> None:
+    # Historical conf.py files generate this page before the theme is configured.
+    metadata = os.environ.get("NOMAD_DOCS_PREVIEW") or os.environ.get(
+        "POLYVERSION_DATA"
+    )
+    if metadata:
+        snapshot = json.loads(metadata)
+        source_branch = snapshot.get("source_ref") or snapshot.get(
+            "current", source_branch
+        )
     skills_dir = project_root / "skills"
     output_path = docs_root / "deployments" / "agent-skills.md"
 

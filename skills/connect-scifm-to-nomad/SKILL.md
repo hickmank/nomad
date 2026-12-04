@@ -15,14 +15,14 @@ validation with the user.
 
 Read the relevant published docs before making implementation decisions:
 
-- Model Builder guide: `https://lanl.github.io/nomad/guides/model-builder.html`
-- Deployment specification: `https://lanl.github.io/nomad/deployments/deployment-spec.html`
-- Config reference: `https://lanl.github.io/nomad/reference/config.html`
-- `TorchModuleTool` API: `https://lanl.github.io/nomad/reference/api-torch-module-tool.html`
-- `WellFormat` API: `https://lanl.github.io/nomad/reference/api-well-format.html`
+- Model Builder guide: `https://lanl.github.io/nomad/latest/guides/model-builder.html`
+- Deployment specification: `https://lanl.github.io/nomad/latest/deployments/deployment-spec.html`
+- Config reference: `https://lanl.github.io/nomad/latest/reference/config.html`
+- `TorchModuleTool` API: `https://lanl.github.io/nomad/latest/reference/api-torch-module-tool.html`
+- `WellFormat` API: `https://lanl.github.io/nomad/latest/reference/api-well-format.html`
 - Model card template source: `https://github.com/lanl/nomad/blob/main/container/model-card.md`
 
-If available, `https://lanl.github.io/nomad/llms.txt` is useful for retrieval,
+If available, `https://lanl.github.io/nomad/latest/llms.txt` is useful for retrieval,
 but prefer the HTML docs or source links when details differ.
 
 ## Updating This Skill

@@ -59,9 +59,9 @@ embeddings or masked-token predictions unless the head is present.
 ## Adapter Guidance
 
 Use the Model Builder guide
-(`https://lanl.github.io/nomad/guides/model-builder.html`) for the generic
+(`https://lanl.github.io/nomad/latest/guides/model-builder.html`) for the generic
 `TorchModuleTool` structure, and use the `TorchModuleTool` API reference
-(`https://lanl.github.io/nomad/reference/api-torch-module-tool.html`) for method
+(`https://lanl.github.io/nomad/latest/reference/api-torch-module-tool.html`) for method
 semantics. For representation models, keep tokenization, truncation, generation
 settings, and decode logic in small helpers that can be tested independently
 from the server.

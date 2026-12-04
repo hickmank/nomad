@@ -1,0 +1,20 @@
+{% extends "!page.html" %}
+
+{% block announcement %}
+  {% if nomad_versions.current != nomad_versions.latest %}
+    <span class="nomad-version-notice">
+      {% if nomad_versions.current == "local" %}
+        You are viewing your local checkout of <strong>{{ nomad_versions.checkout }}</strong>.
+      {% elif nomad_versions.current == nomad_versions.checkout_version %}
+        You are previewing the documentation for <strong>{{ nomad_versions.checkout }}</strong>.
+      {% elif nomad_versions.current == "main" %}
+        You are viewing documentation for <strong>main</strong>, the development branch.
+      {% else %}
+        You are viewing documentation for <strong>{{ nomad_versions.current }}</strong>, an older release.
+      {% endif %}
+      <a href="{{ pathto('../latest/index.html', 1) }}">View the latest release ({{ nomad_versions.latest }}).</a>
+    </span>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}

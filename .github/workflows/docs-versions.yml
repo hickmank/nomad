@@ -1,0 +1,61 @@
+name: Versioned Docs
+on: workflow_call
+env:
+  UV_FROZEN: "1"
+  UV_LINK_MODE: symlink
+  UV_PYTHON: 3.12.12
+  UV_TORCH_BACKEND: cpu
+  GIT_LFS_SKIP_SMUDGE: "1"
+jobs:
+  build-versions:
+    name: Build Versioned Docs
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Releases use the maintained publishing tooling from main while
+          # sphinx-polyversion checks out the actual sources for every tag.
+          ref: ${{ github.event.pull_request.head.sha || (github.event_name == 'release' && 'main') || github.ref }}
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          cache-suffix: docs-versioned
+      - name: Test documentation publishing
+        run: uv run --no-dev --group docs --group test pytest -q test/test_versioned_docs.py
+      - name: Build all documentation versions
+        env:
+          NOMAD_DOCS_PR: ${{ github.event.pull_request.number }}
+        run: uv run --group dev --group docs just docs --versioned
+      - name: Upload versioned documentation for review
+        uses: actions/upload-artifact@v7
+        with:
+          name: docs-versioned
+          path: docs/_build/versioned
+          if-no-files-found: error
+      - name: Upload Pages artifact
+        if: github.ref == 'refs/heads/main' || github.event_name == 'release'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          # The build contains a real latest -> vX.X.X symlink. This action
+          # dereferences it because Pages artifacts cannot contain symlinks.
+          path: docs/_build/versioned
+  deploy:
+    name: Publish Docs
+    if: github.ref == 'refs/heads/main' || github.event_name == 'release'
+    needs: build-versions
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="256" viewBox="0 0 480 256" fill="none">
+  <defs>
+    <linearGradient id="rack" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#1b4260"/>
+      <stop offset="1" stop-color="#0d2842"/>
+    </linearGradient>
+    <g id="server">
+      <rect width="84" height="96" rx="10" fill="url(#rack)" stroke="#6aaed0" stroke-width="1.5"/>
+      <path d="M1 32h82M1 64h82" stroke="#527e9e" stroke-opacity=".65"/>
+      <path d="M14 16h29M14 48h29M14 80h29" stroke="#7bb8d8" stroke-width="3" stroke-linecap="round"/>
+      <g fill="#7fe5ce">
+        <circle cx="67" cy="16" r="3"/>
+        <circle cx="67" cy="48" r="3"/>
+        <circle cx="67" cy="80" r="3"/>
+      </g>
+    </g>
+  </defs>
+  <ellipse cx="240" cy="218" rx="173" ry="10" fill="#467b9d" opacity=".1"/>
+  <ellipse cx="240" cy="147" rx="194" ry="75" stroke="#64a7ca" stroke-opacity=".2"/>
+  <ellipse cx="240" cy="147" rx="171" ry="58" stroke="#64a7ca" stroke-opacity=".15" stroke-dasharray="3 7"/>
+  <path d="M240 75v18m-132 20v-10a10 10 0 0 1 10-10h244a10 10 0 0 1 10 10v10M240 93v20" stroke="#62b5cc" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="240" cy="93" r="4" fill="#79decf"/>
+  <rect x="215" y="29" width="50" height="46" rx="12" fill="#123b50" stroke="#7acbd8" stroke-width="1.5"/>
+  <path d="M240 63V42m-8 8 8-8 8 8" stroke="#8be6d4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <use href="#server" x="66" y="113"/>
+  <use href="#server" x="198" y="113"/>
+  <use href="#server" x="330" y="113"/>
+  <circle cx="280" cy="201" r="15" fill="#123d48" stroke="#77d6c3" stroke-width="1.5"/>
+  <path d="m273 201 5 5 9-10" stroke="#8fead4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M104 53v12m-6-6h12m249 0v10m-5-5h10" stroke="#6eb5d0" stroke-opacity=".7" stroke-width="1.5" stroke-linecap="round"/>
+</svg>

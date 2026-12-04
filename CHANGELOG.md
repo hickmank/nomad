@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Model adapters now run in isolated cached environments and communicate with the server over JSON-RPC ([#23]).
+- Hosted documentation is now versioned ([#25]).
 
 ## [v0.2.1] - 2026-09-10
 
@@ -53,7 +54,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Initial Public Release of Nomad
 
 <!-- Versions -->
-[unreleased]: https://github.com/lanl/nomad/compare/v0.2.0...HEAD
+[unreleased]: https://github.com/lanl/nomad/compare/v0.2.1...HEAD
+[v0.2.1]: https://github.com/lanl/nomad/compare/v0.2.0...v0.2.1
 [v0.2.0]: https://github.com/lanl/nomad/compare/v0.1.0...v0.2.0
 [v0.1.0]: https://github.com/lanl/nomad/tree/v0.1.0
 
@@ -68,3 +70,4 @@ Initial Public Release of Nomad
 [#10]: https://github.com/lanl/nomad/pull/10
 [#20]: https://github.com/lanl/nomad/pull/20
 [#23]: https://github.com/lanl/nomad/pull/23
+[#25]: https://github.com/lanl/nomad/pull/23
