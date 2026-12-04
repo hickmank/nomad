@@ -73,3 +73,24 @@ def test_copy_cow_preserves_directory_symlinks_when_disabled(tmp_path: Path):
     copied = destination / "linked"
     assert copied.is_symlink() is True
     assert (copied / "payload.txt").read_text("utf-8") == "payload\n"
+
+
+def test_copy_cow_skips_ignored_names_in_directories(tmp_path: Path):
+    src = tmp_path / "src"
+    nested = src / "nested"
+    (nested / "skip_me").mkdir(parents=True)
+    (src / "keep.py").write_text("keep = True\n", encoding="utf-8")
+    (src / "skip.txt").write_text("skip\n", encoding="utf-8")
+    (nested / "keep.py").write_text("keep = True\n", encoding="utf-8")
+    (nested / "skip_me" / "payload.txt").write_text("payload\n", encoding="utf-8")
+
+    def ignore(root: str, names: list[str]) -> list[str]:
+        return [name for name in names if name in {"skip.txt", "skip_me"}]
+
+    dst = tmp_path / "dst"
+    copy_cow(src, dst, ignore=ignore)
+
+    assert (dst / "keep.py").is_file()
+    assert (dst / "nested" / "keep.py").is_file()
+    assert not (dst / "skip.txt").exists()
+    assert not (dst / "nested" / "skip_me").exists()

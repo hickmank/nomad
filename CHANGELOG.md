@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `nomad code-mode-exec` gained the ability to start and use a local nomad server ([#20]).
+- Support for specifying the requirements for a model adapter with a PEP 508 reference ([#23]).
+
+### Changed
+
+- Model adapters now run in isolated cached environments and communicate with the server over JSON-RPC ([#23]).
 
 ## [v0.2.1] - 2026-09-10
 
@@ -62,3 +67,4 @@ Initial Public Release of Nomad
 [#9]: https://github.com/lanl/nomad/pull/9
 [#10]: https://github.com/lanl/nomad/pull/10
 [#20]: https://github.com/lanl/nomad/pull/20
+[#23]: https://github.com/lanl/nomad/pull/23
