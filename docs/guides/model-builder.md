@@ -1,3 +1,12 @@
+---
+card:
+  title: Model Builder
+  image: /_static/start-here/model-builder.svg
+  alt: A model packaged as a cube, connecting inputs to outputs.
+  subtitle: Serve your own model
+  description: Wrap your model in a {py:class}`~nomad.fm_base_tool.TorchModuleTool` and serve it with Nomad.
+---
+
 # Hosting a SciFM with Nomad
 
 This guide walks through the shortest credible path from a scientific model to
@@ -85,9 +94,10 @@ deployment rules and packaging constraints live in the
 
 ## Create an Importable Package
 
-`nomad serve` loads your class or function by dotted import path, so that exact
-symbol must be importable in the same Python environment that launches the
-server.
+`nomad serve` loads your class or function by dotted import path in the
+model's own Python environment, which Nomad builds from the model's `env`
+requirements. List your package in `env`, so that exact symbol is importable
+there.
 
 Minimal repository shape:
 
@@ -106,8 +116,15 @@ To quickly check, from the top-level `./my_pkg` directory, run:
 uv run python -c "from my_pkg.mcp import MyModelTool; print(MyModelTool)"
 ```
 
-For local development, install your package into the same environment you use
-to run `nomad serve`. For demo deployments, that environment is defined by
+For local development, set `env` to a PEP 508 direct reference to your
+checkout, such as `my-pkg @ file:///absolute/path/to/my_pkg`. Nomad installs
+`env` into a cached model-specific environment and rebuilds it when your
+package's files change. The field accepts one PEP 508 requirement string or a
+list of them; requirements and project file paths are not supported, and direct
+references must use absolute URLs.
+
+For demo deployments without an explicit model `env`, the host environment is
+defined by
 {repo_file}`container/demo/pyproject.toml <container/demo/pyproject.toml>`,
 so your package must be added there as a pinned dependency. If the package
 comes from another repository or a local checkout, also add a matching
@@ -248,6 +265,20 @@ class MyModelTool(
 > than loading the model in
 > {py:meth}`TorchModuleTool.from_pretrained <nomad.fm_base_tool.TorchModuleTool.from_pretrained>`.
 
+### Example model adapters
+
+The {repo_file}`demo server <container/demo>` shows how two
+{py:class}`~nomad.fm_base_tool.TorchModuleTool` adapters handle different input
+formats and batch predictions. Both are configured in
+{repo_file}`nomad.yml <container/demo/nomad.yml>`.
+
+- {repo_file}`diffunet2.py <container/demo/src/nomad_demo/diffunet2.py>`
+  serves [JANUS](https://huggingface.co/90879c/Janus-first2last), a PDE
+  surrogate for the [HEAT PLI dataset](https://arxiv.org/abs/2604.18828).
+- {repo_file}`mist.py <container/demo/src/nomad_demo/mist.py>` serves
+  [MIST](https://huggingface.co/mist-models), a foundation model for
+  [predicting molecular properties](https://arxiv.org/abs/2510.18900).
+
 ## Choosing `fmod_models` vs `tools`
 
 - Use `fmod_models` when your class is a
@@ -260,6 +291,7 @@ If you are serving one SciFM, start with a complete `nomad.yml` like this:
 fmod_models:
   - model_class: my_pkg.mcp.MyModelTool
     name_or_path: my-org/my-model-v2
+    env: my-pkg==1.2
     tool_name: my-model-v2
     batch_size: 32
 ```
@@ -609,12 +641,17 @@ the {doc}`Nomad Inference notebook </guides/nomad_inference>`.
 If you are wiring a new model into the repository's demo deployment scaffold,
 update these files together:
 
-- {repo_file}`container/demo/pyproject.toml <container/demo/pyproject.toml>`:
-  add your model package to `dependencies`, and add or update the matching
-  `[tool.uv.sources]` entry if the package comes from Git or a local checkout.
 - {repo_file}`container/demo/nomad.yml <container/demo/nomad.yml>`:
-  add your `fmod_models` entry, plus any helper `tools` entries and
-  `tool_manager` settings needed for batching or queue depth.
+  add your `fmod_models` entry with `env` set to your model package, for
+  example a Git direct reference such as
+  `my-pkg @ git+https://example.org/my-org/my-pkg.git@v1.2`. Nomad builds that
+  model its own environment, so its dependencies never touch the demo's. Add
+  any helper `tools` entries and `tool_manager` settings needed for batching
+  or queue depth.
+- {repo_file}`container/demo/pyproject.toml <container/demo/pyproject.toml>`:
+  only for code that runs in the server's own environment, such as `tools`
+  callables. Add the package to `dependencies`, with a matching
+  `[tool.uv.sources]` entry if it comes from Git or a local checkout.
 - {repo_file}`container/model-card.md <container/model-card.md>`:
   use this template when you are shipping a local model directory that needs a
   model card in the exported bundle.

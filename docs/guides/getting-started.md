@@ -1,3 +1,14 @@
+---
+card:
+  title: Getting Started
+  image: /../assets/icon.png
+  alt: Nomad logo.
+  subtitle: Make your first tool call
+  description: >-
+    Give agents access to models on a Nomad MCP server, or call those models
+    from your own Python script.
+---
+
 # Getting Started
 
 This guide gets you to a working connection in three common cases:
@@ -182,6 +193,20 @@ uv run nomad code-mode-exec \
   --output - \
   test.py
 ```
+
+For a local server, CMX can start and stop Nomad itself instead of using a
+gateway config and a separately managed server:
+
+```shell
+uv run nomad cmx \
+  --nomad-config nomad.yml \
+  --output - \
+  test.py
+```
+
+The local server is available to the script as `mcp_tools.nomad` and is stopped
+when the script finishes. `--nomad-config` and `--config` are mutually
+exclusive.
 
 This produces output like:
 ```jsonc

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="256" viewBox="0 0 480 256" fill="none">
+  <defs>
+    <radialGradient id="field">
+      <stop stop-color="#8ae3cc"/>
+      <stop offset=".42" stop-color="#429fbc"/>
+      <stop offset="1" stop-color="#153653"/>
+    </radialGradient>
+    <pattern id="grid" width="14" height="14" patternUnits="userSpaceOnUse">
+      <path d="M14 0H0v14" stroke="#9cd4e2" stroke-opacity=".32"/>
+    </pattern>
+  </defs>
+  <ellipse cx="240" cy="222" rx="155" ry="9" fill="#467b9d" opacity=".1"/>
+  <circle cx="240" cy="128" r="100" stroke="#64a7ca" stroke-opacity=".2"/>
+  <circle cx="240" cy="128" r="80" stroke="#64a7ca" stroke-opacity=".15" stroke-dasharray="3 7"/>
+  <g fill="#12344e" stroke="#69b4d3" stroke-width="1.5">
+    <rect x="55" y="62" width="140" height="132" rx="9"/>
+    <rect x="285" y="62" width="140" height="132" rx="9"/>
+  </g>
+  <g fill="#153653">
+    <rect x="67" y="85" width="116" height="97"/>
+    <rect x="297" y="85" width="116" height="97"/>
+  </g>
+  <g fill="url(#field)">
+    <ellipse cx="125" cy="134" rx="33" ry="39"/>
+    <ellipse cx="353" cy="130" rx="52" ry="30" transform="rotate(-18 353 130)"/>
+  </g>
+  <path d="M67 85h116v97H67z M297 85h116v97H297z" fill="url(#grid)"/>
+  <path d="M71 74h37m193 0h37" stroke="#79b2d1" stroke-width="3" stroke-linecap="round"/>
+  <path d="M209 128h60m-9-8 9 8-9 8" stroke="#67c7d3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

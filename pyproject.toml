@@ -20,6 +20,8 @@ dependencies = [
     "oras>=0.2.42,<1.0",
     "thefuzz[speedup]>=0.22.1",
     "requests>=2.32.2",
+    "packaging>=24.2",
+    "jsonschema>=4.18",
 ]
 
 [project.optional-dependencies]
@@ -35,7 +37,7 @@ otel = [
 [project.urls]
 source = "https://github.com/lanl/nomad"
 homepage = "https://github.com/lanl/nomad"
-documentation = "https://lanl.github.io/nomad"
+documentation = "https://lanl.github.io/nomad/latest/"
 issues = "https://github.com/lanl/nomad/issues"
 
 [build-system]
@@ -75,6 +77,8 @@ docs = [
     "sphinx>=8.2.3",
     "sphinx-copybutton>=0.5.2",
     "sphinx-llm>=0.4.1",
+    "sphinx-polyversion>=3.0.0,<4",
+    "livereload>=2.7.1",
 ]
 [project.scripts]
 nomad = "nomad.__main__:main"

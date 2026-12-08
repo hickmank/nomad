@@ -4,13 +4,20 @@ import platform
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable, Iterable
 from functools import partial
 from pathlib import Path
 
 PathLike = str | Path
 
 
-def copy_cow(src: PathLike, dst: PathLike, *, symlinks: bool = True) -> None:
+def copy_cow(
+    src: PathLike,
+    dst: PathLike,
+    *,
+    symlinks: bool = True,
+    ignore: Callable[[str, list[str]], Iterable[str]] | None = None,
+) -> None:
     """
     Copy a file or directory from src -> dst, preferring copy-on-write where
     available by shelling out to the system 'cp' command for files. Directory
@@ -18,6 +25,10 @@ def copy_cow(src: PathLike, dst: PathLike, *, symlinks: bool = True) -> None:
 
     When `symlinks` is True, symlinked files are resolved before copying.
     When `symlinks` is False, symlinks are preserved during directory copies.
+
+    `ignore` is passed to `shutil.copytree` for directory copies: it is called
+    with each visited directory and its entry names, and returns the names to
+    skip. It has no effect when src is a file.
 
     Requires dst to not exist.
     Raises FileNotFoundError if src doesn't exist.
@@ -37,6 +48,7 @@ def copy_cow(src: PathLike, dst: PathLike, *, symlinks: bool = True) -> None:
             src,
             dst,
             symlinks=not symlinks,
+            ignore=ignore,
             copy_function=partial(copy_cow, symlinks=symlinks),
         )
         return

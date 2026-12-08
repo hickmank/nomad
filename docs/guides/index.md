@@ -1,9 +1,7 @@
 # Guides
 
-Task-oriented documentation.
-
-```{toctree}
-:maxdepth: 1
+```{page-cards}
+:toctree:
 
 getting-started
 model-builder

@@ -1,3 +1,14 @@
+---
+card:
+  title: Deployment Guide
+  image: /_static/start-here/deployment.svg
+  alt: A connected cluster of three model servers.
+  subtitle: Run Nomad in production
+  description: >-
+    Serve models from a GPU-enabled container that caches weights, offloads
+    idle models, and queues incoming requests.
+---
+
 # Demo Deployment Guide
 
 This page documents how to serve models with Nomad.

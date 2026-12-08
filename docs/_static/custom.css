@@ -46,3 +46,131 @@ div.cell_output img {
 .asciinema-player-embed .ap-wrapper {
     max-width: 100%;
 }
+
+/* Guide cards: page title, illustration, then task description. */
+.nomad-start-grid {
+    margin-top: 1.5rem;
+}
+
+.nomad-start-grid > .sd-row > .sd-col {
+    max-width: 25rem;
+    min-width: 0;
+}
+
+.nomad-start-card.sd-card {
+    overflow: hidden;
+    border: 1px solid var(--color-background-border);
+    border-radius: 1rem;
+    background: var(--color-background-primary);
+    box-shadow: 0 3px 12px rgb(10 35 60 / 4%);
+    transition: border-color 180ms ease, box-shadow 180ms ease,
+        transform 180ms ease;
+}
+
+.nomad-start-card .sd-card-header {
+    padding: 1rem 1.25rem;
+    border: 0;
+    background: transparent;
+}
+
+.nomad-start-card .sd-card-header a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    color: var(--color-content-foreground);
+    font-size: 1rem;
+    font-weight: 650;
+    line-height: 1.5;
+    text-decoration: none;
+}
+
+.nomad-start-card .sd-card-header a::before {
+    content: "\2192";
+    order: 1;
+    flex: none;
+    color: var(--color-brand-primary);
+    transition: transform 180ms ease;
+}
+
+/* Extend the title link over the card, keeping footer references independent. */
+.nomad-start-card .sd-card-header a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+}
+
+.nomad-start-card .sd-card-body {
+    flex: 0 0 auto;
+    padding: 0;
+    border-block: 1px solid var(--color-background-border);
+    background:
+        radial-gradient(ellipse at 50% 60%, rgb(75 169 212 / 15%), transparent 75%),
+        radial-gradient(circle, rgb(97 148 177 / 20%) 1px, transparent 1px);
+    background-size: auto, 16px 16px;
+}
+
+.nomad-start-card :is(.sd-card-body, .sd-card-footer) p {
+    margin: 0;
+}
+
+.nomad-start-card .sd-card-body img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 15 / 8;
+    object-fit: contain;
+}
+
+.nomad-start-card .sd-card-footer {
+    flex: 1 1 auto;
+    padding: 1.25rem;
+    border: 0;
+    background: transparent;
+    color: var(--color-content-foreground);
+    font-size: 0.875rem;
+    line-height: 1.65;
+}
+
+.nomad-start-card .sd-card-footer p + p {
+    margin-top: 0.5rem;
+}
+
+.nomad-start-card .sd-card-footer strong {
+    font-size: 0.9375rem;
+}
+
+.nomad-start-card .sd-card-footer a {
+    position: relative;
+    z-index: 2;
+}
+
+.nomad-start-card .sd-card-footer code {
+    overflow-wrap: anywhere;
+}
+
+.nomad-start-card:focus-within {
+    outline: 2px solid var(--color-brand-primary);
+    outline-offset: 3px;
+}
+
+@media (hover: hover) {
+    .nomad-start-card:hover {
+        border-color: var(--color-brand-primary);
+        box-shadow: 0 10px 24px rgb(10 35 60 / 10%);
+        transform: translateY(-3px);
+    }
+
+    .nomad-start-card:hover .sd-card-header a::before {
+        transform: translateX(3px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nomad-start-card.sd-card,
+    .nomad-start-card .sd-card-header a::before {
+        transition: none;
+        transform: none;
+    }
+}

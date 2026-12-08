@@ -1,7 +1,10 @@
 import asyncio
 import json
 import logging
+import os
+import sys
 from collections.abc import Sequence
+from contextlib import asynccontextmanager
 from dataclasses import asdict
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -10,20 +13,21 @@ from typing import Annotated, Any, Literal
 import click
 import typer
 from fastmcp import FastMCP
+from fastmcp.mcp_config import StdioMCPServer
 from typer.core import TyperCommand
 
-from ._torch_module_compat import add_torch_module_tool_to_fastmcp
 from .common.config_errors import ConfigError
 from .common.upstream_errors import UpstreamConnectionError
 from .config import ServerConfig
 from .export import export as export_command
 from .gateway import cli as gateway_cli
-from .gateway.config import GatewayConfig
+from .gateway.config import GatewayConfig, GatewayDefaults
 from .gateway.server import CodeModeGateway
 from .logging_utils import configure_root_logging, parse_log_level
 from .model_cards import ModelCardLocator, register_model_card_tool
 from .otel import configure_otel, shutdown_otel
 from .tool_search import register_search_tool
+from .torch_tool_manager import TorchModelToolManager
 
 LogLevelName = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 ServeTransport = Literal["stdio", "http", "streamable-http", "streamable_http"]
@@ -51,6 +55,17 @@ _CODE_MODE_EXEC_CONTEXT_SETTINGS = {
 }
 
 
+def _manager_lifespan(manager: Any):
+    @asynccontextmanager
+    async def lifespan(_server):
+        try:
+            yield {}
+        finally:
+            await manager.aclose()
+
+    return lifespan
+
+
 def _normalize_serve_transport(transport: str) -> str:
     normalized = transport.replace("_", "-")
     if normalized == "streamable-http":
@@ -58,42 +73,71 @@ def _normalize_serve_transport(transport: str) -> str:
     return normalized
 
 
-def _format_visible_devices(manager: Any) -> str:
-    accelerator_info = getattr(manager, "accelerator_info", None)
-    if accelerator_info:
-        formatted: list[str] = []
-        for info in accelerator_info:
-            device = getattr(info, "device", info)
-            name = getattr(info, "name", None)
-            if name and name != str(device):
-                formatted.append(f"{device} ({name})")
-            else:
-                formatted.append(str(device))
-        return ", ".join(formatted)
+def _format_visible_devices(manager: TorchModelToolManager) -> str:
+    formatted: list[str] = []
+    for info in manager.accelerator_info:
+        if info.name and info.name != str(info.device):
+            formatted.append(f"{info.device} ({info.name})")
+        else:
+            formatted.append(str(info.device))
+    return ", ".join(formatted)
 
-    devices = getattr(manager, "devices", None)
-    if devices:
-        return ", ".join(str(device) for device in devices)
-    return "none"
+
+def _local_nomad_gateway_config(
+    config_path: Path,
+    workspace_root: Path,
+) -> GatewayConfig:
+    return GatewayConfig(
+        servers={
+            "nomad": StdioMCPServer(
+                command=sys.executable,
+                args=[
+                    "-m",
+                    "nomad",
+                    "serve",
+                    str(config_path),
+                    "--transport",
+                    "stdio",
+                ],
+                env=os.environ.copy(),
+                keep_alive=False,
+            )
+        },
+        defaults=GatewayDefaults(workspace_root=workspace_root),
+    )
 
 
 def run_code_mode_script(
-    config_path: Path,
+    config_path: Path | None,
     script_path: Path,
     gateway_log_level: str,
     directory: Path = Path.cwd(),
     script_args: Sequence[str] = (),
+    nomad_config_path: Path | None = None,
 ) -> dict[str, Any]:
     """Execute a Python script inside the code-mode gateway sandbox."""
 
     gateway_cli._configure_logging(gateway_log_level)
-    try:
-        gateway_config = GatewayConfig.from_file(config_path)
-    except ConfigError as exc:
-        raise typer.BadParameter(
-            f"Failed to load gateway config '{config_path}': {exc}"
-        ) from exc
-    gateway_config.defaults.workspace_root = directory
+    if config_path is not None and nomad_config_path is not None:
+        raise ValueError("Gateway and Nomad server configs are mutually exclusive")
+    if config_path is not None:
+        try:
+            gateway_config = GatewayConfig.from_file(config_path)
+        except ConfigError as exc:
+            raise typer.BadParameter(
+                f"Failed to load gateway config '{config_path}': {exc}"
+            ) from exc
+        gateway_config.defaults.workspace_root = directory
+    elif nomad_config_path is not None:
+        try:
+            ServerConfig.from_file(nomad_config_path)
+        except ConfigError as exc:
+            raise typer.BadParameter(
+                f"Failed to load Nomad config '{nomad_config_path}': {exc}"
+            ) from exc
+        gateway_config = _local_nomad_gateway_config(nomad_config_path, directory)
+    else:  # pragma: no cover - guarded by the CLI
+        raise ValueError("A gateway or Nomad server config is required")
     gateway_telemetry = getattr(gateway_config, "telemetry", None)
     configure_otel(
         service_name=getattr(gateway_telemetry, "service_name", "nomad-gateway"),
@@ -160,16 +204,6 @@ def serve(
             ),
         ),
     ] = "stdio",
-    use_tool_manager: Annotated[
-        bool,
-        typer.Option(
-            "--tool-manager/--no-tool-manager",
-            help=(
-                "Enable Nomad's PyTorch tool manager for batching and shared "
-                "accelerator scheduling."
-            ),
-        ),
-    ] = True,
     host: Annotated[
         str,
         typer.Option(
@@ -229,41 +263,29 @@ def serve(
         otlp_endpoint=getattr(telemetry, "otlp_endpoint", None),
     )
 
-    server = FastMCP("nomad", on_duplicate="warn")
+    manager = config.tool_manager.instantiate()
+    server = FastMCP(
+        "nomad",
+        on_duplicate="warn",
+        lifespan=_manager_lifespan(manager),
+    )
     card_locator = ModelCardLocator()
     register_model_card_tool(server, card_locator)
 
     for tool in config.tools:
         tool.add_to_fastmcp(server)
 
-    manager_cfg = config.tool_manager
-    use_manager = use_tool_manager and manager_cfg.enabled
-
-    if not manager_cfg.enabled and use_tool_manager:
-        LOGGER.info("Tool manager disabled by configuration")
-
-    manager = manager_cfg.instantiate() if use_manager else None
     LOGGER.info("Visible devices: %s", _format_visible_devices(manager))
     for fm_config in config.fmod_models:
         fm_name = fm_config.tool_name or fm_config.name_or_path
         try:
-            tool = config.build_tool(fm_config)
-
-            source = fm_config.resolve_source(base_dir=config.context_dir)
-
             LOGGER.info("Registering torch model '%s'", fm_name)
-
-            if manager:
-                manager.register_tool(
-                    tool.name,
-                    tool,
-                    source=source,
-                )
-            else:
-                add_torch_module_tool_to_fastmcp(server, tool)
-
+            remote = config.build_remote(fm_config)
+            manager.register_remote_tool(remote)
+            source = Path(remote.source)
+            tool_name = remote.name
             card_locator.register(
-                tool.name or fm_config.name_or_path,
+                tool_name,
                 source,
             )
         except Exception:
@@ -271,8 +293,7 @@ def serve(
             if strict:
                 raise
 
-    if manager:
-        manager.add_to_fastmcp(server)
+    manager.add_to_fastmcp(server)
 
     if config.search_tool.expose:
         register_search_tool(
@@ -330,7 +351,7 @@ def code_mode_exec(
         ),
     ],
     config: Annotated[
-        Path,
+        Path | None,
         typer.Option(
             "--config",
             "-c",
@@ -339,9 +360,27 @@ def code_mode_exec(
             dir_okay=False,
             readable=True,
             resolve_path=True,
-            help="Path to the code-mode gateway config file.",
+            help=(
+                "Path to the code-mode gateway config file. Mutually exclusive "
+                "with --nomad-config."
+            ),
         ),
-    ],
+    ] = None,
+    nomad_config: Annotated[
+        Path | None,
+        typer.Option(
+            "--nomad-config",
+            exists=True,
+            file_okay=True,
+            dir_okay=False,
+            readable=True,
+            resolve_path=True,
+            help=(
+                "Start a local Nomad stdio server from this server config. "
+                "Mutually exclusive with --config."
+            ),
+        ),
+    ] = None,
     directory: Annotated[
         Path,
         typer.Option(
@@ -376,11 +415,19 @@ def code_mode_exec(
 
     This is useful for validating a gateway config, testing tool access from a
     script, or capturing a structured JSON result without starting a long-lived
-    gateway process. Arguments after ``--`` are forwarded to the `SCRIPT`.
+    gateway process. ``--nomad-config`` starts an owned local Nomad server and
+    exposes it as ``mcp_tools.nomad``. Arguments after ``--`` are forwarded to
+    the `SCRIPT`.
     """
+
+    if config is not None and nomad_config is not None:
+        raise click.UsageError("--config and --nomad-config are mutually exclusive.")
+    if config is None and nomad_config is None:
+        raise click.UsageError("One of --config or --nomad-config is required.")
 
     result = run_code_mode_script(
         config_path=config,
+        nomad_config_path=nomad_config,
         script_path=script,
         gateway_log_level=gateway_log_level,
         directory=directory,

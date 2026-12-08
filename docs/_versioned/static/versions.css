@@ -1,0 +1,115 @@
+.announcement {
+    height: auto;
+    min-height: var(--header-height);
+}
+
+.announcement-content {
+    white-space: normal;
+}
+
+.nomad-version-notice {
+    display: block;
+    padding: 0.25rem 0.75rem;
+    line-height: 1.6;
+}
+
+.nomad-version-notice a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.nomad-doc-versions {
+    position: sticky;
+    bottom: 0;
+    flex: none;
+    border-top: 1px solid var(--color-sidebar-background-border);
+    background: var(--color-sidebar-background);
+    color: var(--color-sidebar-link-text);
+    font-size: var(--sidebar-item-font-size);
+}
+
+.nomad-doc-versions summary,
+.nomad-doc-versions a {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.75rem;
+    padding-inline: var(--sidebar-item-spacing-horizontal);
+}
+
+.nomad-doc-versions summary {
+    cursor: pointer;
+    list-style: none;
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+.nomad-doc-versions summary::-webkit-details-marker {
+    display: none;
+}
+
+.nomad-doc-versions summary strong {
+    margin-inline-start: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-sidebar-brand-text);
+}
+
+.nomad-doc-versions summary svg {
+    flex: none;
+    width: 0.875rem;
+    height: 0.875rem;
+    fill: currentColor;
+    transform: rotate(-90deg);
+}
+
+.nomad-doc-versions details[open] summary svg {
+    transform: rotate(90deg);
+}
+
+.nomad-doc-versions ul {
+    position: absolute;
+    inset: auto 0 100%;
+    max-height: 50vh;
+    overflow: auto;
+    overscroll-behavior: contain;
+    margin: 0;
+    padding: 0.25rem 0;
+    list-style: none;
+    background: var(--color-sidebar-background);
+    border-block: 1px solid var(--color-sidebar-background-border);
+    box-shadow: 0 -0.25rem 0.75rem rgb(0 0 0 / 8%);
+}
+
+.nomad-doc-versions a {
+    color: inherit;
+    text-decoration: none;
+    justify-content: space-between;
+    overflow-wrap: anywhere;
+}
+
+.nomad-doc-versions a small {
+    flex: none;
+    color: var(--color-sidebar-caption-text);
+}
+
+.nomad-version-branches {
+    border-top: 1px solid var(--color-sidebar-background-border);
+}
+
+.nomad-doc-versions a[aria-current] {
+    background: var(--color-sidebar-item-background--current);
+    box-shadow: inset 3px 0 var(--color-brand-primary);
+    font-weight: 700;
+}
+
+.nomad-doc-versions :is(summary, a):is(:hover, :focus-visible) {
+    background: var(--color-sidebar-item-background--hover);
+}
+
+.nomad-doc-versions :is(summary, a):focus-visible {
+    outline: 2px solid var(--color-brand-primary);
+    outline-offset: -2px;
+}
